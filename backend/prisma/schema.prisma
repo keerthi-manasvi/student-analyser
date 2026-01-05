@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  FACULTY
+  STUDENT
+}
+
+model User {
+  id           String  @id @default(cuid())
+  email        String  @unique
+  name         String
+  role         Role
+  passwordHash String
+  student      StudentProfile?
+  notifications Notification[]
+}
+
+model StudentProfile {
+  id         String @id @default(cuid())
+  rollNo     String @unique
+  program    String
+  batch      Int
+  currentSem Int
+  userId     String? @unique
+  user       User?   @relation(fields: [userId], references: [id])
+  enrollments Enrollment[]
+  results    Result[]
+}
+
+model Course {
+  id        String @id @default(cuid())
+  code      String @unique
+  name      String
+  credits   Int
+  maxMarks  Int
+  enrollments Enrollment[]
+}
+
+model Enrollment {
+  id          String @id @default(cuid())
+  studentId   String
+  courseId    String
+  semester    Int
+  academicYear String
+  student     StudentProfile @relation(fields: [studentId], references: [id])
+  course      Course         @relation(fields: [courseId], references: [id])
+  marks       Marks[]
+}
+
+model Marks {
+  id           String @id @default(cuid())
+  enrollmentId String
+  component    String
+  obtained     Float
+  enrollment   Enrollment @relation(fields: [enrollmentId], references: [id])
+  @@unique([enrollmentId, component])
+}
+
+model GradePolicy {
+  id        String @id @default(cuid())
+  scheme    String
+  config    Json
+  createdAt DateTime @default(now())
+}
+
+model Result {
+  id         String @id @default(cuid())
+  studentId  String
+  semester   Int
+  sgpa       Float
+  cgpa       Float
+  percentage Float
+  status     String
+  student    StudentProfile @relation(fields: [studentId], references: [id])
+  @@unique([studentId, semester])
+}
+
+model Notification {
+  id        String @id @default(cuid())
+  userId    String
+  type      String
+  payload   Json
+  readAt    DateTime?
+  user      User @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+}

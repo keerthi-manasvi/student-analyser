@@ -1,0 +1,12 @@
+import axios from 'axios';
+import { useAuth } from '../store/useAuth';
+
+export const api = axios.create({
+  baseURL: '/api'
+});
+
+api.interceptors.request.use((config) => {
+  const { token } = useAuth.getState();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
